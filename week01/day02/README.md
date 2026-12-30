@@ -18,13 +18,13 @@ Verify the Wazuh SIEM, generate authentication attacks against Linux and Windows
 
 **All three Wazuh services running:**
 
-![Wazuh manager](screenshots/01-wazuh-manager-status.png)
-![Wazuh indexer](screenshots/02-wazuh-indexer-status.png)
-![Wazuh dashboard](screenshots/03-wazuh-dashboard-status.png)
+![Wazuh manager](Socday2/01-wazuh-manager-status.png)
+![Wazuh indexer](Socday2/02-wazuh-indexer-status.png)
+![Wazuh dashboard](Socday2/03-wazuh-dashboard-status.png)
 
 **Ubuntu agent (192.168.200.20) connected and sending events.** The first events were noise from an automatic kernel update (dpkg, rule 2904, fired 333 times), which hid the interesting alerts until I filtered by `rule.groups: authentication_failed`.
 
-![Ubuntu agent events](screenshots/04-agent-ubuntu-events.png)
+![Ubuntu agent events](Socday2/04-agent-ubuntu-events.png)
 
 ---
 
@@ -40,7 +40,7 @@ Verify the Wazuh SIEM, generate authentication attacks against Linux and Windows
 
 **Observation:** most events on a quiet server are routine admin activity (baseline noise). My own actions (sudo, SSH) appear in the SIEM too.
 
-![Top rules agent 000](screenshots/07-top-rules-agent000.png)
+![Top rules agent 000](Socday2/07-top-rules-agent000.png)
 
 ---
 
@@ -61,8 +61,8 @@ Verify the Wazuh SIEM, generate authentication attacks against Linux and Windows
 Evidence: 8 failures between 07:43:48 and 07:44:27 UTC from 3 SSH connections (PIDs 5507, 5512, 5517), same source 192.168.200.1.
 *Lesson:* my first attempt (3 failures) correctly did **not** trigger it — the rule needs 8 × 5760 within 2 minutes. Fake-user attempts (5710) do not count toward it.
 
-![Linux failed logins](screenshots/08-linux-auth-failed.png)
-![Rule 5763 brute force](screenshots/09-rule-5763.png)
+![Linux failed logins](Socday2/08-linux-auth-failed.png)
+![Rule 5763 brute force](Socday2/09-rule-5763.png)
 
 ### Windows (win-server-30)
 
@@ -73,7 +73,7 @@ Evidence: 8 failures between 07:43:48 and 07:44:27 UTC from 3 SSH connections (P
 | 100002 | Successful Windows logon after brute force (custom, improved) | 12 | Correct password after brute force |
 | 60107 | Failed attempt to perform a privileged operation (4673) | 4 | Background noise from lsass / OpenSSH service (Benign True Positive) |
 
-![Windows 4625 failed logons](screenshots/05-windows-4625-alerts.png)
+![Windows 4625 failed logons](Socday2/05-windows-4625-alerts.png)
 
 ### Wrong password vs. non-existent user
 
@@ -120,7 +120,7 @@ I wrote a custom Windows ruleset (files `900`–`913` in `/var/ossec/etc/rules/`
 - **After:** `rule.groups: windows, authentication, authentication_failed`, `rule.mitre.id: T1110` (Credential Access).
 - **Test:** `runas /user:fakeuser cmd` → new alert visible in the group search ✅
 
-![Change 1 in the rule file](screenshots/06-rule-file-change1.png)
+![Change 1 in the rule file](Socday2/06-rule-file-change1.png)
 
 ### Change #2 — Rule 100002 must match the same account
 - **Problem:** any successful logon (4624) within 5 min of a brute force could trigger a level-12 alert.
@@ -135,7 +135,7 @@ I wrote a custom Windows ruleset (files `900`–`913` in `/var/ossec/etc/rules/`
 
 Result ✅ — description shows the account name; `rule.mail: true` (level 12 triggers email alerting).
 
-![Change 2: rule 100002 alert](screenshots/10-rule-100002.png)
+![Change 2: rule 100002 alert](Socday2/10-rule-100002.png)
 
 ---
 
@@ -183,3 +183,8 @@ On Linux it's data.srcip, which showed 192.168.200.1 (my PC acting as the attack
 T1110 – Brute Force, under the Credential Access tactic. The single SSH failure alerts were mapped more specifically to T1110.001 – Password Guessing. And for my improved rule 100002, where the brute force was followed by a successful login, I also added T1078 – Valid Accounts, because at that point the attacker is using a real working account.
 
 ---
+## Next Steps
+- Password-spray detection rule (improvement #2)
+- Review custom rule files 901–913
+- Investigate rootcheck (~80/day) and AppArmor DENIED alerts in the Week 2 baseline
+- Day 3: Sysmon on win-server-30
